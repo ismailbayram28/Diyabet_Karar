@@ -28,13 +28,19 @@ st.set_page_config(
     layout="wide"
 )
 
+# YENİ KISIM:
 load_dotenv()
 
-# SAKLI KURAL 1: ÇİFT API KEY KONTROLÜ
-API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+# Hem buluttan (st.secrets) hem yerelden (.env) anahtarı okur
+API_KEY = (
+    st.secrets.get("GEMINI_API_KEY")
+    or st.secrets.get("GOOGLE_API_KEY")
+    or os.getenv("GEMINI_API_KEY")
+    or os.getenv("GOOGLE_API_KEY")
+)
 
 if not API_KEY:
-    st.error("⚠️ API Key bulunamadı! Lütfen .env dosyanızı kontrol edin.")
+    st.error("⚠️ API Key bulunamadı! Lütfen Streamlit Secrets veya .env dosyanızı kontrol edin.")
     st.stop()
 
 client = genai.Client(api_key=API_KEY)
