@@ -28,16 +28,23 @@ st.set_page_config(
     layout="wide"
 )
 
-# YENİ KISIM:
 load_dotenv()
 
-# Hem buluttan (st.secrets) hem yerelden (.env) anahtarı okur
-API_KEY = (
-    st.secrets.get("GEMINI_API_KEY")
-    or st.secrets.get("GOOGLE_API_KEY")
-    or os.getenv("GEMINI_API_KEY")
-    or os.getenv("GOOGLE_API_KEY")
-)
+# Hem buluttan (st.secrets) hem yerelden (.env) güvenli anahtar okuma yapısı
+API_KEY = None
+
+# 1. Önce Streamlit Cloud Secrets (Bulut) kontrol edilir
+try:
+    if "GEMINI_API_KEY" in st.secrets:
+        API_KEY = st.secrets["GEMINI_API_KEY"]
+    elif "GOOGLE_API_KEY" in st.secrets:
+        API_KEY = st.secrets["GOOGLE_API_KEY"]
+except Exception:
+    pass
+
+# 2. Bulutta bulunamadıysa yerel .env dosyasından okur
+if not API_KEY:
+    API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
 
 if not API_KEY:
     st.error("⚠️ API Key bulunamadı! Lütfen Streamlit Secrets veya .env dosyanızı kontrol edin.")
@@ -538,7 +545,6 @@ if user['rol'] == 'hasta':
             
             c_m1, c_m2 = st.columns([2, 1])
             manuel_input_adi = c_m1.text_input("Yemek Adı Girin:", placeholder="Örn: Haşlanmış Yumurta, Tavuk Sote")
-            # BENZERSİZ KEY EKLENDİ (KEY: m_gram_input)
             manuel_gramaj = c_m2.number_input("Porsiyon Gramajı (g):", min_value=10, max_value=2000, value=150, key="m_gram_input")
 
             if st.button("🔍 Yemeğin Değerlerini Yapay Zekadan Getir", type="primary"):
@@ -566,7 +572,6 @@ if user['rol'] == 'hasta':
             
             c_1, c_2, c_3 = st.columns([2, 1, 1])
             nihai_yemek_adi = c_1.text_input("Yemek Adı:", value=st.session_state['tespit_edilen'])
-            # BENZERSİZ KEY EKLENDİ (KEY: onay_gramaj_input)
             porsiyon = c_2.number_input("Porsiyon Gramajı (g):", min_value=10, max_value=2000, value=st.session_state['porsiyon'], key="onay_gramaj_input")
             
             if c_3.button("🔄 İsme Göre Yapay Zekadan Yeniden Hesapla", use_container_width=True):
@@ -584,7 +589,6 @@ if user['rol'] == 'hasta':
             st.write("##### ✏️ 100 Gram Başına Düşen Makro Değerleri (Birebir Elle Değiştirebilirsiniz):")
             k_col1, k_col2, k_col3, k_col4, k_col5 = st.columns(5)
             
-            # KULLANICININ BİREBİR ELLE DEĞİŞTİREBİLECEĞİ KUTUCUKLAR (KEY'LERİ BENZERSİZLEŞTİRİLDİ)
             kh_100g_user = k_col1.number_input("100g Karbonhidrat (g):", value=st.session_state.get('kh_100g', 0.0), step=1.0, key="edit_kh")
             prot_100g_user = k_col2.number_input("100g Protein (g):", value=st.session_state.get('protein_100g', 0.0), step=1.0, key="edit_prot")
             yag_100g_user = k_col3.number_input("100g Yağ (g):", value=st.session_state.get('yag_100g', 0.0), step=1.0, key="edit_yag")
