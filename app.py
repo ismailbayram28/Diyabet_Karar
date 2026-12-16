@@ -419,6 +419,7 @@ st.sidebar.caption(f"Rol: **{user['rol'].capitalize()}** | @{user['kullanici_adi
 if st.sidebar.button("🚪 Çıkış Yap"):
     st.session_state['user'] = None
     st.session_state['analiz_yapildi'] = False
+    st.session_state['analiz_sayaci'] = st.session_state.get('analiz_sayaci', 0) + 1
     st.rerun()
 
 # ---------------------------------------------------------
@@ -468,6 +469,10 @@ if user['rol'] == 'hasta':
             yuklenen_dosya = st.file_uploader("Bir yemek fotoğrafı yükleyin...", type=["jpg", "jpeg", "png", "webp"])
 
             if yuklenen_dosya is not None:
+                mevcut_dosya_id = f"{yuklenen_dosya.name}_{yuklenen_dosya.size}"
+                if st.session_state.get("son_dosya_id") != mevcut_dosya_id:
+                    st.session_state["son_dosya_id"] = mevcut_dosya_id
+                    st.session_state["analiz_yapildi"] = False
                 resim = Image.open(yuklenen_dosya)
                 if resim.mode in ("RGBA", "P"):
                     resim = resim.convert("RGB")
@@ -530,6 +535,7 @@ if user['rol'] == 'hasta':
                                         st.session_state['kalori_100g'] = float(sonuc.get("kalori_100g", 150.0))
                                         st.session_state['gi'] = int(sonuc.get("gi", 50))
                                         st.session_state['analiz_yapildi'] = True
+                                        st.session_state['analiz_sayaci'] = st.session_state.get('analiz_sayaci', 0) + 1
                                         st.rerun()
                                     else:
                                         st.error("❌ Görsel çözümlenemedi.")
@@ -569,11 +575,10 @@ if user['rol'] == 'hasta':
             st.write("---")
             st.subheader("🎯 Görsel Tanılama / Besin Verisi Düzeltme ve Onay")
             st.caption("Yapay zeka yanlış analiz yaptıysa veya değerleri değiştirmek isterseniz aşağıdaki kutulardan değerleri elle düzeltebilirsiniz.")
-            
+            sayac = st.session_state.get('analiz_sayaci', 0)
             c_1, c_2, c_3 = st.columns([2, 1, 1])
-            nihai_yemek_adi = c_1.text_input("Yemek Adı:", value=st.session_state['tespit_edilen'])
-            porsiyon = c_2.number_input("Porsiyon Gramajı (g):", min_value=10, max_value=2000, value=st.session_state['porsiyon'], key="onay_gramaj_input")
-            
+            nihai_yemek_adi = c_1.text_input("Yemek Adı:", value=st.session_state['tespit_edilen'], key=f"yemek_adi_{sayac}")
+            porsiyon = c_2.number_input("Porsiyon Gramajı (g):", min_value=10, max_value=2000, value=int(st.session_state['porsiyon']), key=f"porsiyon_{sayac}")
             if c_3.button("🔄 İsme Göre Yapay Zekadan Yeniden Hesapla", use_container_width=True):
                 with st.spinner(f"'{nihai_yemek_adi}' için yeni değerler çekiliyor..."):
                     yeni_res = fetch_text_macronutrients(nihai_yemek_adi)
@@ -584,16 +589,18 @@ if user['rol'] == 'hasta':
                         st.session_state['yag_100g'] = float(yeni_res.get("yag_100g", 0.0))
                         st.session_state['kalori_100g'] = float(yeni_res.get("kalori_100g", 0.0))
                         st.session_state['gi'] = int(yeni_res.get("gi", 50))
+                        st.session_state['gi'] = int(yeni_res.get("gi", 50))
+                        st.session_state['analiz_sayaci'] = st.session_state.get('analiz_sayaci', 0) + 1
                         st.rerun()
 
             st.write("##### ✏️ 100 Gram Başına Düşen Makro Değerleri (Birebir Elle Değiştirebilirsiniz):")
             k_col1, k_col2, k_col3, k_col4, k_col5 = st.columns(5)
             
-            kh_100g_user = k_col1.number_input("100g Karbonhidrat (g):", value=st.session_state.get('kh_100g', 0.0), step=1.0, key="edit_kh")
-            prot_100g_user = k_col2.number_input("100g Protein (g):", value=st.session_state.get('protein_100g', 0.0), step=1.0, key="edit_prot")
-            yag_100g_user = k_col3.number_input("100g Yağ (g):", value=st.session_state.get('yag_100g', 0.0), step=1.0, key="edit_yag")
-            kal_100g_user = k_col4.number_input("100g Kalori (kcal):", value=st.session_state.get('kalori_100g', 0.0), step=10.0, key="edit_kal")
-            gi_user = k_col5.number_input("Glisemik İndeks (Gİ):", value=st.session_state.get('gi', 50), min_value=0, max_value=100, step=1, key="edit_gi")
+            kh_100g_user = k_col1.number_input("100g Karbonhidrat (g):", value=st.session_state.get('kh_100g', 0.0), step=1.0, key=f"edit_kh_{sayac}")
+            prot_100g_user = k_col2.number_input("100g Protein (g):", value=st.session_state.get('protein_100g', 0.0), step=1.0, key=f"edit_prot_{sayac}")
+            yag_100g_user = k_col3.number_input("100g Yağ (g):", value=st.session_state.get('yag_100g', 0.0), step=1.0, key=f"edit_yag_{sayac}")
+            kal_100g_user = k_col4.number_input("100g Kalori (kcal):", value=st.session_state.get('kalori_100g', 0.0), step=10.0, key=f"edit_kal_{sayac}")
+            gi_user = k_col5.number_input("Glisemik İndeks (Gİ):", value=st.session_state.get('gi', 50), min_value=0, max_value=100, step=1, key=f"edit_gi_{sayac}")
 
             # TOPLAM HESAPLAMALAR
             toplam_kh = (porsiyon / 100) * kh_100g_user
